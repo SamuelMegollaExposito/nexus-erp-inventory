@@ -1,6 +1,6 @@
 {
   "name": "@nexus-erp/frontend",
-  "version": "0.3.0",
+  "version": "1.0.0",
   "private": true,
   "type": "module",
   "description": "Nexus ERP web dashboard (React + Vite + Tailwind CSS).",
