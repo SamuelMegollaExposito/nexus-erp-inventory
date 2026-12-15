@@ -1,0 +1,55 @@
+import type { MovementType, OrderStatus, Role } from '../api/types';
+
+const currency = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
+const compactCurrency = new Intl.NumberFormat('en-US', {
+  style: 'currency',
+  currency: 'USD',
+  notation: 'compact',
+  maximumFractionDigits: 1,
+});
+const integer = new Intl.NumberFormat('en-US');
+
+/** @param value - Amount in USD. @returns e.g. `$1,234.50`. */
+export const formatCurrency = (value: number): string => currency.format(value);
+
+/** @param value - Amount in USD. @returns e.g. `$12.3K`. */
+export const formatCompactCurrency = (value: number): string => compactCurrency.format(value);
+
+/** @param value - Integer. @returns e.g. `12,345`. */
+export const formatNumber = (value: number): string => integer.format(value);
+
+/** @param iso - ISO date string. @returns e.g. `Dec 15, 2026`. */
+export const formatDate = (iso: string): string =>
+  new Date(iso).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' });
+
+/** @param iso - ISO date string. @returns e.g. `Dec 15, 2026, 10:42 AM`. */
+export const formatDateTime = (iso: string): string =>
+  new Date(iso).toLocaleString('en-US', {
+    year: 'numeric',
+    month: 'short',
+    day: 'numeric',
+    hour: 'numeric',
+    minute: '2-digit',
+  });
+
+/** @param delta - Signed quantity. @returns e.g. `+12` or `-3`. */
+export const formatSigned = (delta: number): string => (delta > 0 ? `+${delta}` : String(delta));
+
+export const ROLE_LABELS: Record<Role, string> = {
+  ADMIN: 'Administrator',
+  WAREHOUSE_MANAGER: 'Warehouse Manager',
+  SALES: 'Sales',
+};
+
+export const MOVEMENT_LABELS: Record<MovementType, string> = {
+  IN: 'Goods receipt',
+  OUT: 'Stock out',
+  ADJUSTMENT: 'Adjustment',
+  ORDER_DEDUCTION: 'Order deduction',
+};
+
+export const ORDER_STATUS_LABELS: Record<OrderStatus, string> = {
+  DRAFT: 'Draft',
+  CONFIRMED: 'Confirmed',
+  CANCELLED: 'Cancelled',
+};
