@@ -1,6 +1,6 @@
 {
   "name": "@nexus-erp/backend",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "description": "Nexus ERP REST API: inventory, auditing and ACID order processing.",
   "main": "dist/src/server.js",

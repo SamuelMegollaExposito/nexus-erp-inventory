@@ -8,6 +8,8 @@ import { PrismaClient } from '@prisma/client';
 export function createPrismaClient(databaseUrl: string): PrismaClient {
   return new PrismaClient({
     datasources: { db: { url: databaseUrl } },
-    log: ['warn', 'error'],
+    // Query errors are surfaced through the centralized HTTP error handler;
+    // logging them here as well would duplicate every expected failure.
+    log: ['warn'],
   });
 }
