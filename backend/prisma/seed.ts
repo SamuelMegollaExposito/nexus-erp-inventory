@@ -4,13 +4,19 @@ import { seedDatabase } from '../src/infrastructure/database/seed';
 
 /**
  * CLI entry point for `npm run db:seed` / `prisma db seed`.
- * Wipes business tables and loads the deterministic demo dataset.
+ * Wipes business tables and loads the deterministic demo dataset. With
+ * `--if-empty` existing data is left untouched (used by deployments).
  */
 async function run(): Promise<void> {
   const env = loadEnv();
   const prisma = createPrismaClient(env.DATABASE_URL);
   try {
-    await seedDatabase(prisma, { onlyIfEmpty: false, taxRate: env.TAX_RATE });
+    const onlyIfEmpty = process.argv.includes('--if-empty');
+    const seeded = await seedDatabase(prisma, { onlyIfEmpty, taxRate: env.TAX_RATE });
+    if (!seeded) {
+      console.info('Seed skipped: database not empty');
+      return;
+    }
     const [products, movements, orders] = await Promise.all([
       prisma.product.count(),
       prisma.inventoryMovement.count(),
