@@ -11,6 +11,9 @@ A full-stack **mini-ERP for an electronics distributor**: product catalog, an im
 inventory audit trail, **ACID order confirmation with row-level locking**, automatic
 replenishment alerts and **PDF invoicing**, behind a role-based B2B dashboard.
 
+**[Live demo](https://nexus-erp-inventory.vercel.app)** — sign in with one of the [demo accounts](#demo-accounts).
+Data is fictional and resets every day.
+
 The whole stack (PostgreSQL + REST API + React SPA) starts with one command and comes
 pre-loaded with a realistic demo dataset.
 
@@ -364,9 +367,11 @@ The repository deploys as a **single Vercel project**: the SPA is served as stat
 same Express app runs as one Node.js function (`api/index.js`), backed by a managed PostgreSQL
 database. Docker Compose is not involved. Everything is configured in `vercel.json`.
 
-1. Import the repository in Vercel. Keep the root directory and the detected settings.
+1. Import the repository in Vercel, keep the root directory and set the **Application Preset** to
+   **Other** (not the suggested *Services*). The first deployment fails because there is no
+   database yet.
 2. In **Storage**, create a **Neon** database in Frankfurt (the function runs in `fra1`) and
-   connect it to the project. This provides `DATABASE_URL` (pooled) and `DATABASE_URL_UNPOOLED`.
+   connect it to the project without a prefix. This provides `DATABASE_URL` (pooled) and `DATABASE_URL_UNPOOLED`.
 3. In **Settings → Environment Variables**, add for Production two different random values
    (for example from `openssl rand -hex 32`):
 
