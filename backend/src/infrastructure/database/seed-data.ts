@@ -2,6 +2,8 @@ import type { Role } from '../../domain/entities';
 
 /** Demo account definition. */
 export interface SeedUser {
+  /** Fixed so access tokens stay valid after the demo data is reloaded. */
+  id: string;
   email: string;
   password: string;
   fullName: string;
@@ -33,15 +35,34 @@ export interface SeedCustomer {
 
 /** Demo credentials documented in the README. */
 export const SEED_USERS: SeedUser[] = [
-  { email: 'admin@nexus-erp.dev', password: 'Admin123!', fullName: 'Alex Morgan', role: 'ADMIN' },
   {
+    id: '6f0c2b1e-3d54-4a8e-9b1a-1c7d5e2f0a01',
+    email: 'admin@nexus-erp.dev',
+    password: 'Admin123!',
+    fullName: 'Alex Morgan',
+    role: 'ADMIN',
+  },
+  {
+    id: '6f0c2b1e-3d54-4a8e-9b1a-1c7d5e2f0a02',
     email: 'warehouse@nexus-erp.dev',
     password: 'Warehouse123!',
     fullName: 'Jordan Reyes',
     role: 'WAREHOUSE_MANAGER',
   },
-  { email: 'sales@nexus-erp.dev', password: 'Sales123!', fullName: 'Taylor Kim', role: 'SALES' },
-  { email: 'sales2@nexus-erp.dev', password: 'Sales123!', fullName: 'Riley Chen', role: 'SALES' },
+  {
+    id: '6f0c2b1e-3d54-4a8e-9b1a-1c7d5e2f0a03',
+    email: 'sales@nexus-erp.dev',
+    password: 'Sales123!',
+    fullName: 'Taylor Kim',
+    role: 'SALES',
+  },
+  {
+    id: '6f0c2b1e-3d54-4a8e-9b1a-1c7d5e2f0a04',
+    email: 'sales2@nexus-erp.dev',
+    password: 'Sales123!',
+    fullName: 'Riley Chen',
+    role: 'SALES',
+  },
 ];
 
 export const SEED_CATEGORIES: { name: string; description: string }[] = [

@@ -36,29 +36,29 @@ function createRandom(seed: number): () => number {
 /**
  * @description Empties every business table and resets document sequences.
  * `TRUNCATE` bypasses the row-level immutability trigger on purpose: it is
- * only used for development resets and test isolation.
- * @param prisma - Prisma client.
+ * only used for development resets, test isolation and the public demo reset.
+ * @param tx - Transaction client, so a failed reseed restores the previous data.
  */
-export async function resetDatabase(prisma: PrismaClient): Promise<void> {
-  await prisma.$executeRawUnsafe(
+async function resetDatabase(tx: Prisma.TransactionClient): Promise<void> {
+  await tx.$executeRawUnsafe(
     'TRUNCATE TABLE inventory_movements, order_items, orders, customers, products, categories, users RESTART IDENTITY CASCADE',
   );
-  await prisma.$executeRawUnsafe('ALTER SEQUENCE order_number_seq RESTART WITH 1');
-  await prisma.$executeRawUnsafe('ALTER SEQUENCE invoice_number_seq RESTART WITH 1');
+  await tx.$executeRawUnsafe('ALTER SEQUENCE order_number_seq RESTART WITH 1');
+  await tx.$executeRawUnsafe('ALTER SEQUENCE invoice_number_seq RESTART WITH 1');
 }
 
 /**
  * @description Populates the database with a realistic, internally consistent
  * electronics-distribution dataset: users for every role, catalog, 90 days of
  * inventory history, confirmed/draft/cancelled orders and active low-stock alerts.
- * Every stock value equals the replay of its movement log.
+ * Every stock value equals the replay of its movement log. Wiping and reloading
+ * happen in one transaction, so readers never observe an empty database.
  * @param prisma - Prisma client.
  * @param options - Seeding behaviour.
  * @returns `true` if data was written, `false` when skipped.
  */
 export async function seedDatabase(prisma: PrismaClient, options: SeedOptions): Promise<boolean> {
   if (options.onlyIfEmpty && (await prisma.user.count()) > 0) return false;
-  if (!options.onlyIfEmpty) await resetDatabase(prisma);
 
   const random = createRandom(42);
   const pick = <T>(items: readonly T[]): T => items[Math.floor(random() * items.length)] as T;
@@ -74,7 +74,7 @@ export async function seedDatabase(prisma: PrismaClient, options: SeedOptions): 
   // --- Users ---------------------------------------------------------------
   const users = await Promise.all(
     SEED_USERS.map(async (user) => ({
-      id: randomUUID(),
+      id: user.id,
       email: user.email,
       fullName: user.fullName,
       role: user.role,
@@ -294,6 +294,7 @@ export async function seedDatabase(prisma: PrismaClient, options: SeedOptions): 
 
   await prisma.$transaction(
     async (tx) => {
+      if (!options.onlyIfEmpty) await resetDatabase(tx);
       await tx.user.createMany({ data: users });
       await tx.category.createMany({ data: categories });
       await tx.product.createMany({
