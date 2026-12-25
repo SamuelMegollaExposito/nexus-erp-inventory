@@ -4,9 +4,11 @@ import { asyncHandler } from './asyncHandler';
 import { AuthController } from './controllers/AuthController';
 import { CatalogController } from './controllers/CatalogController';
 import { DashboardController } from './controllers/DashboardController';
+import { DemoController } from './controllers/DemoController';
 import { InventoryController } from './controllers/InventoryController';
 import { SalesController } from './controllers/SalesController';
 import { authenticate, authorize } from './middlewares/auth';
+import { requireCronSecret } from './middlewares/cronSecret';
 
 /**
  * @description Builds the versioned API router (`/api/v1`).
@@ -48,6 +50,16 @@ export function buildApiRouter(container: Container): Router {
   // Authentication
   router.post('/auth/login', asyncHandler(auth.login));
   router.get('/auth/me', requireAuth, asyncHandler(auth.me));
+
+  // Public demo maintenance: destructive, so it only exists when explicitly configured.
+  if (container.env.CRON_SECRET) {
+    const demo = new DemoController(container.demoDataResetter);
+    router.get(
+      '/internal/demo-reset',
+      requireCronSecret(container.env.CRON_SECRET),
+      asyncHandler(demo.reset),
+    );
+  }
 
   // Everything below requires a valid token.
   router.use(requireAuth);

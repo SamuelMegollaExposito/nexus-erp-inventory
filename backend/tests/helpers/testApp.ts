@@ -19,9 +19,10 @@ export interface TestContext {
 
 /**
  * @description Builds an application instance wired to the test database.
+ * @param overrides - Environment variables that differ from the test defaults.
  * @returns The app, its Prisma client and container.
  */
-export function createTestContext(): TestContext {
+export function createTestContext(overrides: NodeJS.ProcessEnv = {}): TestContext {
   const env = loadEnv({
     ...process.env,
     NODE_ENV: 'test',
@@ -29,6 +30,7 @@ export function createTestContext(): TestContext {
     JWT_SECRET: 'integration-test-secret-value',
     TAX_RATE: '0.21',
     SEED_ON_START: 'false',
+    ...overrides,
   });
   const prisma = createPrismaClient(env.DATABASE_URL);
   const container = createContainer(env, prisma);

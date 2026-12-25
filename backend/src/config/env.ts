@@ -19,6 +19,8 @@ const envSchema = z.object({
     .enum(['true', 'false'])
     .default('false')
     .transform((value) => value === 'true'),
+  /** Enables the scheduled demo reset endpoint. Leave unset outside public demos. */
+  CRON_SECRET: z.string().min(16, 'CRON_SECRET must be at least 16 characters long').optional(),
   COMPANY_NAME: z.string().default('Nexus Electronics Distribution Ltd.'),
   COMPANY_ADDRESS: z.string().default('400 Market Street, Suite 12, San Francisco, CA 94105'),
   COMPANY_TAX_ID: z.string().default('US-94-7712034'),

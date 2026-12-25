@@ -1,4 +1,5 @@
 import type { PrismaClient } from '@prisma/client';
+import type { DemoDataResetter } from './application/ports/demo';
 import type { InvoiceRenderer } from './application/ports/invoice';
 import type { PasswordHasher, TokenService } from './application/ports/security';
 import { AuthService } from './application/services/AuthService';
@@ -9,6 +10,7 @@ import { InventoryService } from './application/services/InventoryService';
 import { InvoiceService } from './application/services/InvoiceService';
 import { OrderService } from './application/services/OrderService';
 import type { Env } from './config/env';
+import { SeedDemoDataResetter } from './infrastructure/database/SeedDemoDataResetter';
 import { PdfKitInvoiceRenderer } from './infrastructure/pdf/PdfKitInvoiceRenderer';
 import {
   PrismaCategoryRepository,
@@ -39,6 +41,7 @@ export interface Container {
   orderService: OrderService;
   invoiceService: InvoiceService;
   dashboardService: DashboardService;
+  demoDataResetter: DemoDataResetter;
 }
 
 /**
@@ -83,5 +86,6 @@ export function createContainer(env: Env, prisma: PrismaClient): Container {
       currency: env.CURRENCY,
     }),
     dashboardService: new DashboardService(reporting, products, movements),
+    demoDataResetter: new SeedDemoDataResetter(prisma, env.TAX_RATE),
   };
 }
