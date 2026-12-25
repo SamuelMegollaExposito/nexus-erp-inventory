@@ -27,6 +27,7 @@ pre-loaded with a realistic demo dataset.
 - [REST API](#rest-api)
 - [Testing](#testing)
 - [Local development](#local-development)
+- [Public demo on Vercel](#public-demo-on-vercel)
 - [Project structure](#project-structure)
 - [Engineering decisions](#engineering-decisions)
 
@@ -324,8 +325,10 @@ npm test                         # migrates the test DB, then runs Vitest + Supe
 | `integration/inventory.test.ts` | Audited movements, overdraft rejection, adjustments, no lost updates under 10 parallel receipts, DB-enforced append-only log |
 | `integration/catalog.test.ts` | Search and pagination, opening balance as `IN`, SKU uniqueness, stock not editable, RBAC, alert ordering, dashboard consistency |
 | `integration/auth.test.ts` | Login, generic credential errors, token validation |
+| `integration/demoReset.test.ts` | Demo reset discards visitor changes, is atomic, keeps sessions valid and only accepts the scheduler secret |
 | `unit/OrderService.test.ts` | Confirmation logic with in-memory fakes (no database) |
 | `unit/money.test.ts` | Cent-exact totals and document numbering |
+| `unit/pooledUrl.test.ts` | Connection settings for pooled serverless databases |
 
 The **CI pipeline** (`.github/workflows/ci.yml`) runs format check, lint, type check, the full test
 suite against a PostgreSQL service container and production builds for both apps, then builds the
@@ -355,6 +358,31 @@ npm run dev                               # http://localhost:5173 (proxies /api 
 Useful scripts (backend): `lint`, `typecheck`, `test`, `format`, `prisma:migrate`, `db:seed`,
 and `npx tsx scripts/render-sample-invoice.ts` to render the latest invoice to a local PDF.
 
+## Public demo on Vercel
+
+The repository deploys as a **single Vercel project**: the SPA is served as static files and the
+same Express app runs as one Node.js function (`api/index.js`), backed by a managed PostgreSQL
+database. Docker Compose is not involved. Everything is configured in `vercel.json`.
+
+1. Import the repository in Vercel. Keep the root directory and the detected settings.
+2. In **Storage**, create a **Neon** database in Frankfurt (the function runs in `fra1`) and
+   connect it to the project. This provides `DATABASE_URL` (pooled) and `DATABASE_URL_UNPOOLED`.
+3. In **Settings → Environment Variables**, add for Production two different random values
+   (for example from `openssl rand -hex 32`):
+
+   | Variable | Purpose |
+   | --- | --- |
+   | `JWT_SECRET` | Signs access tokens |
+   | `CRON_SECRET` | Authenticates the scheduled demo reset |
+
+4. Redeploy. Production builds apply pending migrations and seed the database if it is empty
+   (`scripts/vercel-build.sh`).
+
+Because the demo credentials are public, a daily Vercel Cron job calls
+`GET /api/v1/internal/demo-reset`, which discards visitor changes and reloads the demo data in one
+transaction. The endpoint **wipes all data**, so it only exists when `CRON_SECRET` is set: leave it
+unset in any deployment holding real information.
+
 ## Project structure
 
 ```text
@@ -368,6 +396,7 @@ and `npx tsx scripts/render-sample-invoice.ts` to render the latest invoice to a
 │   │   ├── interfaces/http/    # routes, controllers, auth/RBAC and error middlewares
 │   │   ├── container.ts        # composition root (dependency injection)
 │   │   ├── app.ts              # Express app factory (no side effects, test friendly)
+│   │   ├── serverless.ts       # Vercel entry point (reuses the Express app)
 │   │   └── server.ts           # bootstrap, optional seeding, graceful shutdown
 │   └── tests/                  # unit + integration suites
 ├── frontend/
@@ -376,8 +405,11 @@ and `npx tsx scripts/render-sample-invoice.ts` to render the latest invoice to a
 │       ├── auth/               # session provider, guards
 │       ├── components/         # UI kit, layout, dialogs
 │       └── pages/              # dashboard, products, alerts, movements, orders
+├── api/index.js                # Vercel function wrapper
 ├── docker/postgres/init/       # creates the test database
+├── scripts/                    # Node version wrapper, Vercel build
 ├── docker-compose.yml
+├── vercel.json
 └── .github/workflows/ci.yml
 ```
 

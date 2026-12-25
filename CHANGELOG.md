@@ -4,6 +4,21 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project adheres to
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- Vercel deployment: static SPA plus the Express API as a serverless function, with migrations
+  and first-time seeding on production builds.
+- Daily scheduled demo reset (`GET /api/v1/internal/demo-reset`), enabled only when `CRON_SECRET`
+  is set.
+- `--if-empty` flag for `npm run db:seed`.
+
+### Changed
+
+- Reseeding is atomic: a failed seed keeps the previous data. Demo users have stable ids, so
+  sessions survive a reset.
+
 ## [1.0.0] - 2026-12-15
 
 ### Added
@@ -42,6 +57,7 @@ All notable changes to this project are documented here. The format follows
 - Deterministic demo seed.
 - JWT authentication with role-based access control.
 
+[Unreleased]: ../../compare/v1.0.0...HEAD
 [1.0.0]: ../../compare/v0.3.0...v1.0.0
 [0.3.0]: ../../compare/v0.2.0...v0.3.0
 [0.2.0]: ../../compare/v0.1.0...v0.2.0
