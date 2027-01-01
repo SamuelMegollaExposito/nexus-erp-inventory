@@ -1,25 +1,35 @@
-import { Loader2 } from 'lucide-react';
-import clsx from 'clsx';
+const DELAYS = ['0ms', '140ms', '280ms'];
 
-/** Inline loading indicator. */
-export function Spinner({ className }: { className?: string }) {
-  return <Loader2 className={clsx('animate-spin text-brand-600', className ?? 'h-5 w-5')} />;
-}
-
-/** Centered spinner filling the viewport. */
-export function FullPageSpinner() {
+/** Loading indicator: three cartons lifted in turn. */
+function Cartons() {
   return (
-    <div className="flex min-h-screen items-center justify-center">
-      <Spinner className="h-8 w-8" />
+    <div role="status" className="flex items-end gap-1.5">
+      {DELAYS.map((animationDelay) => (
+        <span
+          key={animationDelay}
+          className="loading-carton h-5 w-5 bg-pine"
+          style={{ animationDelay }}
+        />
+      ))}
+      <span className="sr-only">Loading</span>
     </div>
   );
 }
 
-/** Centered spinner for content areas. */
+/** Loading indicator filling the viewport. */
+export function FullPageSpinner() {
+  return (
+    <div className="flex min-h-screen items-center justify-center bg-foam">
+      <Cartons />
+    </div>
+  );
+}
+
+/** Loading indicator for content areas. */
 export function SectionSpinner() {
   return (
-    <div className="flex items-center justify-center py-16">
-      <Spinner className="h-6 w-6" />
+    <div className="shell py-16">
+      <Cartons />
     </div>
   );
 }

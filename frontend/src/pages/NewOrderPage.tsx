@@ -1,13 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, Plus, Trash2 } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { catalogApi, salesApi } from '../api/endpoints';
-import { StockBadge } from '../components/ui/Badge';
+import { PageBody, PageHeader } from '../components/layout/Page';
 import { Button } from '../components/ui/Button';
-import { Card } from '../components/ui/Card';
-import { ErrorAlert, PageHeader } from '../components/ui/Feedback';
+import { ErrorAlert } from '../components/ui/Feedback';
 import { Field, Input, Select, Textarea } from '../components/ui/Form';
+import { Section } from '../components/ui/Section';
 import { SectionSpinner } from '../components/ui/Spinner';
 import { formatCurrency } from '../lib/format';
 
@@ -70,150 +69,136 @@ export function NewOrderPage() {
 
   return (
     <>
-      <Link
-        to="/orders"
-        className="mb-4 inline-flex items-center gap-1 text-sm text-slate-500 hover:text-slate-700"
-      >
-        <ArrowLeft className="h-4 w-4" /> Back to orders
-      </Link>
       <PageHeader
+        eyebrow={
+          <Link to="/orders" className="font-semibold underline underline-offset-4">
+            All orders
+          </Link>
+        }
         title="New order"
-        description="Create a draft. Stock is validated and deducted when you confirm it."
+        description="Saved as a draft. Stock is checked and taken when you confirm it."
       />
 
-      <form onSubmit={handleSubmit} className="grid gap-6 lg:grid-cols-3">
-        <div className="space-y-6 lg:col-span-2">
-          <Card title="Customer">
-            <div className="grid gap-4">
-              <Field label="Bill to" htmlFor="customer">
-                <Select
-                  id="customer"
-                  required
-                  value={customerId}
-                  onChange={(e) => setCustomerId(e.target.value)}
-                >
-                  <option value="" disabled>
-                    Select a customer
-                  </option>
-                  {customers.data?.map((customer) => (
-                    <option key={customer.id} value={customer.id}>
-                      {customer.name} — {customer.email}
+      <PageBody>
+        <form
+          onSubmit={handleSubmit}
+          className="grid items-start gap-x-16 gap-y-12 lg:grid-cols-[minmax(0,1fr)_19rem]"
+        >
+          <div className="min-w-0 space-y-12">
+            <Section title="Customer">
+              <div className="grid gap-6">
+                <Field label="Bill to" htmlFor="customer">
+                  <Select
+                    id="customer"
+                    required
+                    value={customerId}
+                    onChange={(e) => setCustomerId(e.target.value)}
+                  >
+                    <option value="" disabled>
+                      Select a customer
                     </option>
-                  ))}
-                </Select>
-              </Field>
-              <Field label="Notes" htmlFor="notes" hint="Printed on the invoice">
-                <Textarea id="notes" value={notes} onChange={(e) => setNotes(e.target.value)} />
-              </Field>
-            </div>
-          </Card>
+                    {customers.data?.map((customer) => (
+                      <option key={customer.id} value={customer.id}>
+                        {customer.name} ({customer.email})
+                      </option>
+                    ))}
+                  </Select>
+                </Field>
+                <Field label="Notes" htmlFor="notes" hint="Printed on the invoice">
+                  <Textarea id="notes" value={notes} onChange={(e) => setNotes(e.target.value)} />
+                </Field>
+              </div>
+            </Section>
 
-          <Card
-            title="Order lines"
-            actions={
+            <Section title="Products">
+              <ul className="border-t-[3px] border-ink">
+                {lines.map((line) => {
+                  const product = productById.get(line.productId);
+                  const exceeds = product && Number(line.quantity) > product.currentStock;
+                  return (
+                    <li
+                      key={line.key}
+                      className="grid grid-cols-[minmax(0,1fr)_6rem] items-start gap-x-4 gap-y-2 border-b border-line py-4 sm:grid-cols-[minmax(0,1fr)_6rem_5rem]"
+                    >
+                      <div className="col-span-2 sm:col-span-1">
+                        <Select
+                          aria-label="Product"
+                          required
+                          value={line.productId}
+                          onChange={(e) => updateLine(line.key, { productId: e.target.value })}
+                        >
+                          <option value="" disabled>
+                            Select a product
+                          </option>
+                          {products.data?.data.map((candidate) => (
+                            <option key={candidate.id} value={candidate.id}>
+                              {candidate.name} ({candidate.sku})
+                            </option>
+                          ))}
+                        </Select>
+                        {product && (
+                          <p className="mt-2 tabular-nums">
+                            {formatCurrency(product.unitPrice)} each, {product.currentStock} in
+                            stock.
+                            {exceeds && (
+                              <strong className="block font-bold text-alert">
+                                More than we have: confirming will fail until stock arrives.
+                              </strong>
+                            )}
+                          </p>
+                        )}
+                      </div>
+                      <Input
+                        aria-label="Quantity"
+                        type="number"
+                        min="1"
+                        step="1"
+                        required
+                        className="tabular-nums"
+                        value={line.quantity}
+                        onChange={(e) => updateLine(line.key, { quantity: e.target.value })}
+                      />
+                      <Button
+                        variant="danger"
+                        className="self-start justify-self-end !py-2.5"
+                        disabled={lines.length === 1}
+                        onClick={() =>
+                          setLines((current) => current.filter((item) => item.key !== line.key))
+                        }
+                      >
+                        Remove
+                      </Button>
+                    </li>
+                  );
+                })}
+              </ul>
               <Button
-                variant="secondary"
-                size="sm"
-                icon={<Plus className="h-4 w-4" />}
+                variant="text"
+                className="mt-4"
                 onClick={() => setLines((current) => [...current, emptyLine()])}
               >
-                Add line
+                Add another product
               </Button>
-            }
-          >
-            <div className="space-y-3">
-              {lines.map((line) => {
-                const product = productById.get(line.productId);
-                const exceeds = product && Number(line.quantity) > product.currentStock;
-                return (
-                  <div
-                    key={line.key}
-                    className="grid gap-3 rounded-lg border border-slate-200 p-3 sm:grid-cols-[1fr_7rem_auto]"
-                  >
-                    <div>
-                      <Select
-                        aria-label="Product"
-                        required
-                        value={line.productId}
-                        onChange={(e) => updateLine(line.key, { productId: e.target.value })}
-                      >
-                        <option value="" disabled>
-                          Select a product
-                        </option>
-                        {products.data?.data.map((candidate) => (
-                          <option key={candidate.id} value={candidate.id}>
-                            {candidate.sku} — {candidate.name}
-                          </option>
-                        ))}
-                      </Select>
-                      {product && (
-                        <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-slate-500">
-                          <span>{formatCurrency(product.unitPrice)} / unit</span>
-                          <span>·</span>
-                          <span>{product.currentStock} in stock</span>
-                          <StockBadge
-                            stock={product.currentStock}
-                            threshold={product.minStockThreshold}
-                          />
-                          {exceeds && (
-                            <span className="font-medium text-amber-700">
-                              Exceeds current stock: confirmation will be rejected unless restocked.
-                            </span>
-                          )}
-                        </div>
-                      )}
-                    </div>
-                    <Input
-                      aria-label="Quantity"
-                      type="number"
-                      min="1"
-                      step="1"
-                      required
-                      value={line.quantity}
-                      onChange={(e) => updateLine(line.key, { quantity: e.target.value })}
-                    />
-                    <Button
-                      variant="ghost"
-                      aria-label="Remove line"
-                      disabled={lines.length === 1}
-                      icon={<Trash2 className="h-4 w-4" />}
-                      onClick={() =>
-                        setLines((current) => current.filter((item) => item.key !== line.key))
-                      }
-                    />
-                  </div>
-                );
-              })}
-            </div>
-          </Card>
-        </div>
+            </Section>
+          </div>
 
-        <div>
-          <Card title="Summary" className="lg:sticky lg:top-8">
-            <dl className="space-y-2 text-sm">
-              <div className="flex justify-between">
-                <dt className="text-slate-500">Lines</dt>
-                <dd className="font-medium">{lines.filter((l) => l.productId).length}</dd>
-              </div>
-              <div className="flex justify-between">
-                <dt className="text-slate-500">Subtotal (preview)</dt>
-                <dd className="font-semibold text-slate-900">{formatCurrency(subtotal)}</dd>
-              </div>
-            </dl>
-            <p className="mt-3 text-xs text-slate-500">
-              Taxes and final totals are calculated by the server when the draft is saved.
+          <div className="bg-mist p-6 lg:sticky lg:top-6">
+            <p className="font-semibold">Subtotal</p>
+            <p className="mt-1 font-display text-6xl font-extrabold leading-none text-pine">
+              {formatCurrency(subtotal)}
             </p>
+            <p className="mt-3 text-muted">Tax is added when the draft is saved.</p>
             {create.error && (
-              <div className="mt-4">
+              <div className="mt-5">
                 <ErrorAlert error={create.error} title="Could not create the order" />
               </div>
             )}
-            <Button type="submit" className="mt-5 w-full" loading={create.isPending}>
+            <Button type="submit" className="mt-6 w-full" loading={create.isPending}>
               Save draft
             </Button>
-          </Card>
-        </div>
-      </form>
+          </div>
+        </form>
+      </PageBody>
     </>
   );
 }

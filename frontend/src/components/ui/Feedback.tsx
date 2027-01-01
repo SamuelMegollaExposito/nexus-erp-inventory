@@ -1,4 +1,3 @@
-import { AlertTriangle, ChevronLeft, ChevronRight, Inbox } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { ApiError } from '../../api/client';
 import { Button } from './Button';
@@ -10,31 +9,30 @@ export function ErrorAlert({ error, title }: { error: unknown; title?: string })
   const shortages = error instanceof ApiError ? error.shortages : [];
 
   return (
-    <div className="rounded-lg border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800">
-      <div className="flex gap-3">
-        <AlertTriangle className="mt-0.5 h-5 w-5 flex-none text-rose-500" />
-        <div className="min-w-0">
-          <p className="font-medium">{title ?? 'Request failed'}</p>
-          <p className="mt-1 text-rose-700">
-            {shortages.length
-              ? 'Not enough stock to fulfil this order. No changes were saved.'
-              : message}
-          </p>
-          {shortages.length > 0 && (
-            <ul className="mt-3 space-y-1">
-              {shortages.map((shortage) => (
-                <li key={shortage.productId} className="flex flex-wrap gap-x-2">
-                  <span className="font-mono text-xs">{shortage.sku}</span>
-                  <span>{shortage.name}:</span>
-                  <span className="font-medium">
-                    requested {shortage.requested}, available {shortage.available}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
-      </div>
+    <div role="alert" className="bg-alert px-5 py-4 text-white">
+      <p className="font-display text-2xl font-extrabold leading-tight">
+        {title ?? 'Request failed'}
+      </p>
+      <p className="mt-1">
+        {shortages.length
+          ? 'Not enough stock to fulfil this order. No changes were saved.'
+          : message}
+      </p>
+      {shortages.length > 0 && (
+        <ul className="mt-3 tabular-nums">
+          {shortages.map((shortage) => (
+            <li
+              key={shortage.productId}
+              className="flex flex-wrap justify-between gap-x-6 border-t border-white/40 py-2"
+            >
+              <span className="font-semibold">{shortage.name}</span>
+              <span>
+                {shortage.requested} requested, {shortage.available} available
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
     </div>
   );
 }
@@ -50,13 +48,10 @@ export function EmptyState({
   action?: ReactNode;
 }) {
   return (
-    <div className="flex flex-col items-center justify-center px-6 py-14 text-center">
-      <div className="rounded-full bg-slate-100 p-3">
-        <Inbox className="h-6 w-6 text-slate-400" />
-      </div>
-      <h3 className="mt-3 text-sm font-semibold text-slate-900">{title}</h3>
-      {description && <p className="mt-1 max-w-sm text-sm text-slate-500">{description}</p>}
-      {action && <div className="mt-4">{action}</div>}
+    <div className="border-t-[3px] border-ink py-10">
+      <h3 className="text-3xl leading-none">{title}</h3>
+      {description && <p className="mt-2 max-w-md text-muted">{description}</p>}
+      {action && <div className="mt-5">{action}</div>}
     </div>
   );
 }
@@ -79,53 +74,24 @@ export function Pagination({
   const from = (page - 1) * pageSize + 1;
   const to = Math.min(total, page * pageSize);
   return (
-    <div className="flex items-center justify-between border-t border-slate-100 px-5 py-3 text-sm text-slate-600">
+    <div className="flex flex-wrap items-baseline justify-between gap-4 pt-5 tabular-nums">
       <p>
-        Showing <span className="font-medium text-slate-900">{from}</span>–
-        <span className="font-medium text-slate-900">{to}</span> of{' '}
-        <span className="font-medium text-slate-900">{total}</span>
+        {from} to {to} of {total}
       </p>
-      <div className="flex gap-2">
-        <Button
-          variant="secondary"
-          size="sm"
-          disabled={page <= 1}
-          onClick={() => onPageChange(page - 1)}
-          icon={<ChevronLeft className="h-4 w-4" />}
-        >
-          Previous
-        </Button>
-        <Button
-          variant="secondary"
-          size="sm"
-          disabled={page >= totalPages}
-          onClick={() => onPageChange(page + 1)}
-        >
-          Next
-          <ChevronRight className="h-4 w-4" />
-        </Button>
-      </div>
-    </div>
-  );
-}
-
-/** Page title block with optional actions. */
-export function PageHeader({
-  title,
-  description,
-  actions,
-}: {
-  title: string;
-  description?: string;
-  actions?: ReactNode;
-}) {
-  return (
-    <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-      <div>
-        <h1 className="text-xl font-semibold tracking-tight text-slate-900">{title}</h1>
-        {description && <p className="mt-1 text-sm text-slate-500">{description}</p>}
-      </div>
-      {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
+      {totalPages > 1 && (
+        <div className="flex gap-6">
+          <Button variant="text" disabled={page <= 1} onClick={() => onPageChange(page - 1)}>
+            Previous
+          </Button>
+          <Button
+            variant="text"
+            disabled={page >= totalPages}
+            onClick={() => onPageChange(page + 1)}
+          >
+            Next
+          </Button>
+        </div>
+      )}
     </div>
   );
 }

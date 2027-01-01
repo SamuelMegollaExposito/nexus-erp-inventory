@@ -1,15 +1,14 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import clsx from 'clsx';
-import { Plus, Search } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { salesApi } from '../api/endpoints';
 import type { OrderStatus } from '../api/types';
 import { useAuth } from '../auth/useAuth';
-import { OrderStatusBadge } from '../components/ui/Badge';
+import { PageBody, PageHeader } from '../components/layout/Page';
+import { OrderStatusLabel } from '../components/ui/Badge';
 import { Button } from '../components/ui/Button';
-import { Card } from '../components/ui/Card';
-import { EmptyState, ErrorAlert, PageHeader, Pagination } from '../components/ui/Feedback';
+import { EmptyState, ErrorAlert, Pagination } from '../components/ui/Feedback';
+import { FilterTabs } from '../components/ui/FilterTabs';
 import { Input } from '../components/ui/Form';
 import { SectionSpinner } from '../components/ui/Spinner';
 import { formatCurrency, formatDate } from '../lib/format';
@@ -47,104 +46,83 @@ export function OrdersPage() {
     <>
       <PageHeader
         title="Orders"
-        description="Customer orders. Stock is deducted atomically when an order is confirmed."
+        description="Confirming an order takes its stock and issues the invoice in one step."
         actions={
           hasRole('ADMIN', 'SALES') && (
-            <Button icon={<Plus className="h-4 w-4" />} onClick={() => navigate('/orders/new')}>
-              New order
-            </Button>
+            <Button onClick={() => navigate('/orders/new')}>New order</Button>
           )
         }
       />
 
-      <Card bodyClassName="p-0">
-        <div className="flex flex-col gap-3 border-b border-slate-100 p-4 md:flex-row md:items-center md:justify-between">
-          <div className="flex gap-1 rounded-lg bg-slate-100 p-1">
-            {TABS.map((tab) => (
-              <button
-                key={tab.label}
-                type="button"
-                onClick={() => {
-                  setStatus(tab.value);
-                  setPage(1);
-                }}
-                className={clsx(
-                  'rounded-md px-3 py-1.5 text-sm font-medium transition-colors',
-                  status === tab.value
-                    ? 'bg-white text-slate-900 shadow-sm'
-                    : 'text-slate-600 hover:text-slate-900',
-                )}
-              >
-                {tab.label}
-              </button>
-            ))}
-          </div>
-          <div className="relative md:w-80">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-            <Input
-              className="pl-9"
-              placeholder="Order, invoice or customer…"
-              value={search}
-              onChange={(e) => {
-                setSearch(e.target.value);
-                setPage(1);
-              }}
-            />
-          </div>
+      <PageBody>
+        <div className="mb-8 flex flex-col gap-5 md:flex-row md:items-end md:justify-between">
+          <FilterTabs
+            label="Order status"
+            options={TABS}
+            value={status}
+            onChange={(value) => {
+              setStatus(value);
+              setPage(1);
+            }}
+          />
+          <Input
+            type="search"
+            aria-label="Search orders"
+            className="md:w-80"
+            placeholder="Order, invoice or customer"
+            value={search}
+            onChange={(e) => {
+              setSearch(e.target.value);
+              setPage(1);
+            }}
+          />
         </div>
 
-        {error && (
-          <div className="p-4">
-            <ErrorAlert error={error} />
-          </div>
-        )}
-
+        {error && <ErrorAlert error={error} />}
         {isLoading ? (
           <SectionSpinner />
         ) : data && data.data.length > 0 ? (
           <>
-            <div className="overflow-x-auto">
-              <table className="table-base">
+            <div className="relative overflow-x-auto">
+              <table className="ledger">
                 <thead>
                   <tr>
-                    <th>Order</th>
                     <th>Customer</th>
-                    <th>Created</th>
-                    <th className="text-right">Lines</th>
-                    <th className="text-right">Total</th>
                     <th>Status</th>
+                    <th>Order</th>
                     <th>Invoice</th>
+                    <th>Created</th>
+                    <th className="num">Lines</th>
+                    <th className="num">Total</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100">
+                <tbody>
                   {data.data.map((order) => (
                     <tr
                       key={order.id}
                       className="cursor-pointer"
                       onClick={() => navigate(`/orders/${order.id}`)}
                     >
+                      <td className="text-lg font-semibold leading-snug">{order.customer.name}</td>
                       <td>
+                        <OrderStatusLabel status={order.status} />
+                      </td>
+                      <td className="whitespace-nowrap">
                         <Link
                           to={`/orders/${order.id}`}
-                          className="font-mono text-sm font-medium text-brand-600 hover:text-brand-700"
+                          className="link"
                           onClick={(e) => e.stopPropagation()}
                         >
                           {order.orderNumber}
                         </Link>
                       </td>
-                      <td className="font-medium text-slate-900">{order.customer.name}</td>
-                      <td className="whitespace-nowrap text-slate-500">
-                        {formatDate(order.createdAt)}
+                      <td className="whitespace-nowrap text-muted">
+                        {order.invoiceNumber ?? 'Not issued'}
                       </td>
-                      <td className="text-right tabular-nums">{order.itemCount}</td>
-                      <td className="text-right font-semibold tabular-nums text-slate-900">
+                      <td className="whitespace-nowrap">{formatDate(order.createdAt)}</td>
+                      <td className="num">{order.itemCount}</td>
+                      <td className="num font-display text-2xl font-extrabold leading-none">
                         {formatCurrency(order.total)}
-                      </td>
-                      <td>
-                        <OrderStatusBadge status={order.status} />
-                      </td>
-                      <td className="font-mono text-xs text-slate-500">
-                        {order.invoiceNumber ?? '—'}
                       </td>
                     </tr>
                   ))}
@@ -160,9 +138,9 @@ export function OrdersPage() {
             />
           </>
         ) : (
-          <EmptyState title="No orders found" />
+          !error && <EmptyState title="No orders found" />
         )}
-      </Card>
+      </PageBody>
     </>
   );
 }

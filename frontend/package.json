@@ -17,9 +17,10 @@
     "format:check": "prettier --check ."
   },
   "dependencies": {
+    "@fontsource-variable/sofia-sans": "^6.0.1",
+    "@fontsource-variable/sofia-sans-extra-condensed": "^6.0.1",
     "@tanstack/react-query": "^5.62.8",
     "clsx": "^2.1.1",
-    "lucide-react": "^0.468.0",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
     "react-router-dom": "^6.28.1"

@@ -1,16 +1,16 @@
 import { useQuery } from '@tanstack/react-query';
-import { PackagePlus } from 'lucide-react';
 import { useState } from 'react';
 import { catalogApi } from '../api/endpoints';
 import type { LowStockAlert } from '../api/types';
 import { useAuth } from '../auth/useAuth';
+import { ProductArt } from '../components/art/ProductArt';
+import { PageBody, PageHeader } from '../components/layout/Page';
 import { MovementFormModal } from '../components/MovementFormModal';
-import { StockBadge } from '../components/ui/Badge';
+import { StockStatus } from '../components/ui/Badge';
 import { Button } from '../components/ui/Button';
-import { Card } from '../components/ui/Card';
-import { EmptyState, ErrorAlert, PageHeader } from '../components/ui/Feedback';
+import { EmptyState, ErrorAlert } from '../components/ui/Feedback';
 import { SectionSpinner } from '../components/ui/Spinner';
-import { formatCurrency } from '../lib/format';
+import { formatWholeCurrency } from '../lib/format';
 
 /** Replenishment alerts: products whose stock is at or below the threshold. */
 export function AlertsPage() {
@@ -26,86 +26,83 @@ export function AlertsPage() {
     queryFn: catalogApi.lowStock,
   });
 
-  const reorderValue = data.reduce(
-    (sum, alert) => sum + alert.suggestedReorderQuantity * alert.unitPrice,
-    0,
-  );
+  const costOf = (alert: LowStockAlert) => alert.suggestedReorderQuantity * alert.unitPrice;
+  const reorderValue = data.reduce((sum, alert) => sum + costOf(alert), 0);
+  const emptyCount = data.filter((alert) => alert.currentStock === 0).length;
 
   return (
     <>
       <PageHeader
-        title="Stock alerts"
-        description="Products whose stock is at or below their minimum threshold, most critical first."
+        title={data.length > 0 ? `${data.length} products to reorder` : 'Reorder'}
+        description={
+          data.length > 0
+            ? `${emptyCount} of them are already out of stock. Buying the suggested quantities is worth ${formatWholeCurrency(reorderValue)} at list price.`
+            : 'Products at or below their reorder point are listed here.'
+        }
       />
 
-      <div className="mb-6 grid gap-4 sm:grid-cols-3">
-        <div className="rounded-xl border border-amber-200 bg-amber-50 p-5">
-          <p className="text-sm font-medium text-amber-800">Products to replenish</p>
-          <p className="mt-2 text-2xl font-semibold text-amber-900">{data.length}</p>
-        </div>
-        <div className="rounded-xl border border-rose-200 bg-rose-50 p-5">
-          <p className="text-sm font-medium text-rose-800">Out of stock</p>
-          <p className="mt-2 text-2xl font-semibold text-rose-900">
-            {data.filter((alert) => alert.currentStock === 0).length}
-          </p>
-        </div>
-        <div className="rounded-xl border border-slate-200 bg-white p-5">
-          <p className="text-sm font-medium text-slate-600">Suggested purchase value</p>
-          <p className="mt-2 text-2xl font-semibold text-slate-900">
-            {formatCurrency(reorderValue)}
-          </p>
-        </div>
-      </div>
-
-      <Card bodyClassName="p-0">
-        {error && (
-          <div className="p-4">
-            <ErrorAlert error={error} />
-          </div>
-        )}
+      <PageBody>
+        {error && <ErrorAlert error={error} />}
         {isLoading ? (
           <SectionSpinner />
         ) : data.length === 0 ? (
-          <EmptyState
-            title="No active alerts"
-            description="Every product is above its threshold."
-          />
+          !error && (
+            <EmptyState
+              title="Nothing to reorder"
+              description="Every product is above its reorder point."
+            />
+          )
         ) : (
-          <div className="overflow-x-auto">
-            <table className="table-base">
+          <div className="relative overflow-x-auto">
+            <table className="ledger">
               <thead>
                 <tr>
+                  <th className="num">Left</th>
                   <th>Product</th>
-                  <th>Category</th>
-                  <th className="text-right">Stock</th>
-                  <th className="text-right">Threshold</th>
-                  <th className="text-right">Deficit</th>
-                  <th className="text-right">Suggested reorder</th>
-                  <th>Status</th>
-                  {canReceive && <th />}
+                  <th className="num">Reorder at</th>
+                  <th className="num">Short by</th>
+                  <th className="num">Buy</th>
+                  <th className="num">List value</th>
+                  {canReceive && (
+                    <th>
+                      <span className="sr-only">Actions</span>
+                    </th>
+                  )}
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody>
                 {data.map((alert) => (
                   <tr key={alert.id}>
-                    <td>
-                      <p className="font-medium text-slate-900">{alert.name}</p>
-                      <p className="font-mono text-xs text-slate-500">{alert.sku}</p>
+                    <td className="num w-20 font-display text-5xl font-extrabold leading-none">
+                      {alert.currentStock}
                     </td>
-                    <td>{alert.categoryName}</td>
-                    <td className="text-right font-semibold tabular-nums">{alert.currentStock}</td>
-                    <td className="text-right tabular-nums">{alert.minStockThreshold}</td>
-                    <td className="text-right tabular-nums text-rose-600">{alert.deficit}</td>
-                    <td className="text-right tabular-nums">{alert.suggestedReorderQuantity} u</td>
                     <td>
-                      <StockBadge stock={alert.currentStock} threshold={alert.minStockThreshold} />
+                      <div className="flex items-center gap-4">
+                        <ProductArt
+                          category={alert.categoryName}
+                          className="hidden h-12 w-16 flex-none md:block"
+                        />
+                        <div>
+                          <p className="text-lg font-semibold leading-snug">{alert.name}</p>
+                          <p className="text-[15px]">
+                            <StockStatus
+                              stock={alert.currentStock}
+                              threshold={alert.minStockThreshold}
+                            />
+                            <span className="ml-3 text-muted">{alert.sku}</span>
+                          </p>
+                        </div>
+                      </div>
                     </td>
+                    <td className="num">{alert.minStockThreshold}</td>
+                    <td className="num">{alert.deficit}</td>
+                    <td className="num font-bold">{alert.suggestedReorderQuantity}</td>
+                    <td className="num">{formatWholeCurrency(costOf(alert))}</td>
                     {canReceive && (
                       <td className="text-right">
                         <Button
-                          size="sm"
-                          variant="secondary"
-                          icon={<PackagePlus className="h-4 w-4" />}
+                          variant="text"
+                          aria-label={`Receive stock of ${alert.name}`}
                           onClick={() => setReceiving(alert)}
                         >
                           Receive stock
@@ -118,7 +115,7 @@ export function AlertsPage() {
             </table>
           </div>
         )}
-      </Card>
+      </PageBody>
 
       {receiving && (
         <MovementFormModal open product={receiving} onClose={() => setReceiving(null)} />

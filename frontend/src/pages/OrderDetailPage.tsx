@@ -1,12 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, Ban, CheckCircle2, FileDown, ShieldCheck } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { salesApi } from '../api/endpoints';
 import { useAuth } from '../auth/useAuth';
-import { OrderStatusBadge } from '../components/ui/Badge';
+import { PageBody, PageHeader } from '../components/layout/Page';
+import { OrderStatusLabel } from '../components/ui/Badge';
 import { Button } from '../components/ui/Button';
-import { Card } from '../components/ui/Card';
 import { ErrorAlert } from '../components/ui/Feedback';
 import { SectionSpinner } from '../components/ui/Spinner';
 import { formatCurrency, formatDateTime } from '../lib/format';
@@ -59,154 +58,169 @@ export function OrderDetailPage() {
   };
 
   if (isLoading) return <SectionSpinner />;
-  if (error || !order) return <ErrorAlert error={error} title="Could not load the order" />;
+  if (error || !order) {
+    return (
+      <PageBody>
+        <ErrorAlert error={error} title="Could not load the order" />
+      </PageBody>
+    );
+  }
 
   const isDraft = order.status === 'DRAFT';
+  const { customer } = order;
 
   return (
     <>
-      <Link
-        to="/orders"
-        className="mb-4 inline-flex items-center gap-1 text-sm text-slate-500 hover:text-slate-700"
-      >
-        <ArrowLeft className="h-4 w-4" /> Back to orders
-      </Link>
-
-      <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-        <div>
-          <div className="flex items-center gap-3">
-            <h1 className="font-mono text-xl font-semibold text-slate-900">{order.orderNumber}</h1>
-            <OrderStatusBadge status={order.status} />
-          </div>
-          <p className="mt-1 text-sm text-slate-500">
-            Created {formatDateTime(order.createdAt)} by {order.createdBy.fullName}
-            {order.confirmedAt &&
-              ` · Confirmed ${formatDateTime(order.confirmedAt)} by ${order.confirmedBy?.fullName ?? '—'}`}
-            {order.cancelledAt && ` · Cancelled ${formatDateTime(order.cancelledAt)}`}
-          </p>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          {isDraft && canSell && (
-            <>
-              <Button
-                variant="secondary"
-                icon={<Ban className="h-4 w-4" />}
-                loading={cancel.isPending}
-                disabled={confirm.isPending}
-                onClick={() => {
-                  if (window.confirm(`Cancel draft ${order.orderNumber}?`)) cancel.mutate();
-                }}
-              >
-                Cancel draft
-              </Button>
-              <Button
-                icon={<CheckCircle2 className="h-4 w-4" />}
-                loading={confirm.isPending}
-                disabled={cancel.isPending}
-                onClick={() => confirm.mutate()}
-              >
-                Confirm order
-              </Button>
-            </>
-          )}
-          {order.status === 'CONFIRMED' && (
-            <Button
-              icon={<FileDown className="h-4 w-4" />}
-              loading={downloading}
-              onClick={downloadInvoice}
-            >
-              Download invoice
-            </Button>
-          )}
-        </div>
-      </div>
-
-      <div className="space-y-4">
-        {confirm.error && <ErrorAlert error={confirm.error} title="Confirmation rolled back" />}
-        {cancel.error && <ErrorAlert error={cancel.error} title="Could not cancel the order" />}
-        {downloadError !== null && (
-          <ErrorAlert error={downloadError} title="Could not download the invoice" />
-        )}
-        {confirm.isSuccess && (
-          <div className="flex items-center gap-3 rounded-lg border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-800">
-            <ShieldCheck className="h-5 w-5 text-emerald-600" />
-            Order confirmed in a single transaction: stock deducted, movements audited and invoice{' '}
-            <span className="font-mono font-semibold">{order.invoiceNumber}</span> issued.
-          </div>
-        )}
-      </div>
-
-      <div className="mt-6 grid gap-6 lg:grid-cols-3">
-        <Card title="Order lines" className="lg:col-span-2" bodyClassName="overflow-x-auto">
-          <table className="table-base">
-            <thead>
-              <tr>
-                <th>Product</th>
-                <th className="text-right">Qty</th>
-                <th className="text-right">Unit price</th>
-                <th className="text-right">Amount</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
-              {order.items.map((item) => (
-                <tr key={item.id}>
-                  <td>
-                    <p className="font-medium text-slate-900">{item.productName}</p>
-                    <p className="font-mono text-xs text-slate-500">{item.productSku}</p>
-                  </td>
-                  <td className="text-right tabular-nums">{item.quantity}</td>
-                  <td className="text-right tabular-nums">{formatCurrency(item.unitPrice)}</td>
-                  <td className="text-right font-semibold tabular-nums text-slate-900">
-                    {formatCurrency(item.lineTotal)}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          <dl className="ml-auto mt-4 max-w-xs space-y-2 px-5 pb-5 text-sm">
-            <div className="flex justify-between">
-              <dt className="text-slate-500">Subtotal</dt>
-              <dd className="tabular-nums">{formatCurrency(order.subtotal)}</dd>
-            </div>
-            <div className="flex justify-between">
-              <dt className="text-slate-500">Tax ({Math.round(order.taxRate * 10000) / 100}%)</dt>
-              <dd className="tabular-nums">{formatCurrency(order.taxAmount)}</dd>
-            </div>
-            <div className="flex justify-between border-t border-slate-200 pt-2 text-base font-semibold text-slate-900">
-              <dt>Total</dt>
-              <dd className="tabular-nums">{formatCurrency(order.total)}</dd>
-            </div>
-          </dl>
-        </Card>
-
-        <div className="space-y-6">
-          <Card title="Customer">
-            <p className="font-medium text-slate-900">{order.customer.name}</p>
-            <div className="mt-2 space-y-1 text-sm text-slate-500">
-              <p>{order.customer.email}</p>
-              {order.customer.phone && <p>{order.customer.phone}</p>}
-              {order.customer.address && <p>{order.customer.address}</p>}
-              {order.customer.taxId && <p>Tax ID: {order.customer.taxId}</p>}
-            </div>
-          </Card>
-          <Card title="Invoice">
-            {order.invoiceNumber ? (
-              <p className="font-mono text-sm font-semibold text-slate-900">
-                {order.invoiceNumber}
-              </p>
-            ) : (
-              <p className="text-sm text-slate-500">
-                Issued automatically when the order is confirmed.
-              </p>
+      <PageHeader
+        eyebrow={
+          <Link to="/orders" className="font-semibold underline underline-offset-4">
+            All orders
+          </Link>
+        }
+        title={order.orderNumber}
+        description={<OrderStatusLabel status={order.status} />}
+        actions={
+          <>
+            {isDraft && canSell && (
+              <>
+                <Button
+                  variant="secondary"
+                  loading={cancel.isPending}
+                  disabled={confirm.isPending}
+                  onClick={() => {
+                    if (window.confirm(`Cancel draft ${order.orderNumber}?`)) cancel.mutate();
+                  }}
+                >
+                  Cancel draft
+                </Button>
+                <Button
+                  loading={confirm.isPending}
+                  disabled={cancel.isPending}
+                  onClick={() => confirm.mutate()}
+                >
+                  Confirm order
+                </Button>
+              </>
             )}
-          </Card>
-          {order.notes && (
-            <Card title="Notes">
-              <p className="whitespace-pre-line text-sm text-slate-600">{order.notes}</p>
-            </Card>
+            {order.status === 'CONFIRMED' && (
+              <Button loading={downloading} onClick={downloadInvoice}>
+                Download invoice
+              </Button>
+            )}
+          </>
+        }
+      />
+
+      <PageBody>
+        <div className="mb-10 space-y-4 empty:hidden">
+          {confirm.error && <ErrorAlert error={confirm.error} title="Order not confirmed" />}
+          {cancel.error && <ErrorAlert error={cancel.error} title="Could not cancel the order" />}
+          {downloadError !== null && (
+            <ErrorAlert error={downloadError} title="Could not download the invoice" />
+          )}
+          {confirm.isSuccess && (
+            <div role="status" className="bg-pine-light px-5 py-4">
+              <p className="font-display text-2xl font-extrabold leading-tight">Order confirmed</p>
+              <p className="mt-1">
+                Stock was deducted, the movements were recorded and invoice {order.invoiceNumber}{' '}
+                was issued.
+              </p>
+            </div>
           )}
         </div>
-      </div>
+
+        <div className="grid gap-x-16 gap-y-12 lg:grid-cols-[minmax(0,1fr)_19rem]">
+          <div className="min-w-0">
+            <div className="relative overflow-x-auto">
+              <table className="ledger">
+                <thead>
+                  <tr>
+                    <th className="num">Units</th>
+                    <th>Product</th>
+                    <th className="num">Price</th>
+                    <th className="num">Amount</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {order.items.map((item) => (
+                    <tr key={item.id}>
+                      <td className="num w-16 font-display text-3xl font-extrabold leading-none">
+                        {item.quantity}
+                      </td>
+                      <td>
+                        <p className="text-lg font-semibold leading-snug">{item.productName}</p>
+                        <p className="text-[15px] text-muted">{item.productSku}</p>
+                      </td>
+                      <td className="num">{formatCurrency(item.unitPrice)}</td>
+                      <td className="num font-bold">{formatCurrency(item.lineTotal)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <dl className="ml-auto mt-5 max-w-sm space-y-1.5 pr-2 tabular-nums">
+              <div className="flex justify-between">
+                <dt>Subtotal</dt>
+                <dd>{formatCurrency(order.subtotal)}</dd>
+              </div>
+              <div className="flex justify-between">
+                <dt>Tax ({Math.round(order.taxRate * 10000) / 100}%)</dt>
+                <dd>{formatCurrency(order.taxAmount)}</dd>
+              </div>
+              <div className="flex items-baseline justify-between pt-3">
+                <dt className="text-xl font-bold">Total</dt>
+                <dd className="font-display text-5xl font-extrabold proportional-nums leading-none text-pine">
+                  {formatCurrency(order.total)}
+                </dd>
+              </div>
+            </dl>
+          </div>
+
+          <div className="space-y-8">
+            <section>
+              <h2 className="text-2xl leading-none">Bill to</h2>
+              <address className="mt-2 not-italic [overflow-wrap:anywhere]">
+                <p className="text-lg font-semibold">{customer.name}</p>
+                {customer.address && <p>{customer.address}</p>}
+                <p>{customer.email}</p>
+                {customer.phone && <p>{customer.phone}</p>}
+                {customer.taxId && <p>Tax ID {customer.taxId}</p>}
+              </address>
+            </section>
+            <section>
+              <h2 className="text-2xl leading-none">Invoice</h2>
+              <p className="mt-2">{order.invoiceNumber ?? 'Issued when the order is confirmed.'}</p>
+            </section>
+            {order.notes && (
+              <section>
+                <h2 className="text-2xl leading-none">Notes</h2>
+                <p className="mt-2 whitespace-pre-line">{order.notes}</p>
+              </section>
+            )}
+            <section>
+              <h2 className="text-2xl leading-none">History</h2>
+              <ul className="mt-2 space-y-2">
+                <li>
+                  Created by {order.createdBy.fullName}
+                  <span className="block text-muted">{formatDateTime(order.createdAt)}</span>
+                </li>
+                {order.confirmedAt && (
+                  <li>
+                    Confirmed{order.confirmedBy && ` by ${order.confirmedBy.fullName}`}
+                    <span className="block text-muted">{formatDateTime(order.confirmedAt)}</span>
+                  </li>
+                )}
+                {order.cancelledAt && (
+                  <li>
+                    Cancelled
+                    <span className="block text-muted">{formatDateTime(order.cancelledAt)}</span>
+                  </li>
+                )}
+              </ul>
+            </section>
+          </div>
+        </div>
+      </PageBody>
     </>
   );
 }

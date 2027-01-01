@@ -1,54 +1,53 @@
 import clsx from 'clsx';
-import { Loader2 } from 'lucide-react';
-import type { ButtonHTMLAttributes, ReactNode } from 'react';
+import type { ButtonHTMLAttributes } from 'react';
 
-type Variant = 'primary' | 'secondary' | 'danger' | 'ghost';
+type Variant = 'primary' | 'secondary' | 'text' | 'danger';
 type Size = 'sm' | 'md';
 
 const VARIANTS: Record<Variant, string> = {
-  primary: 'bg-brand-600 text-white hover:bg-brand-700 focus-visible:outline-brand-600 shadow-sm',
-  secondary: 'bg-white text-slate-700 ring-1 ring-inset ring-slate-300 hover:bg-slate-50 shadow-sm',
-  danger: 'bg-rose-600 text-white hover:bg-rose-700 focus-visible:outline-rose-600 shadow-sm',
-  ghost: 'text-slate-600 hover:bg-slate-100 hover:text-slate-900',
+  primary: 'bg-pine text-white hover:bg-pine-dark',
+  secondary: 'bg-white text-ink hover:bg-foam-light',
+  text: 'link',
+  danger: 'font-semibold text-alert underline decoration-2 underline-offset-4 hover:no-underline',
 };
 
 const SIZES: Record<Size, string> = {
-  sm: 'px-2.5 py-1.5 text-xs gap-1.5',
-  md: 'px-3.5 py-2 text-sm gap-2',
+  sm: 'px-3 py-1.5 text-[15px]',
+  md: 'px-5 py-3 text-base',
 };
 
 export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: Variant;
   size?: Size;
   loading?: boolean;
-  icon?: ReactNode;
 }
 
-/** Primary action button with variants, sizes and a loading state. */
+/** Action button. The `text` and `danger` variants read as inline links. */
 export function Button({
   variant = 'primary',
   size = 'md',
   loading = false,
-  icon,
   className,
   children,
   disabled,
   type = 'button',
   ...props
 }: ButtonProps) {
+  const isInline = variant === 'text' || variant === 'danger';
   return (
     <button
       type={type}
       disabled={disabled || loading}
+      aria-busy={loading}
       className={clsx(
-        'inline-flex items-center justify-center whitespace-nowrap rounded-lg font-medium transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-60',
+        'whitespace-nowrap font-semibold disabled:cursor-not-allowed disabled:opacity-50',
+        loading && '!cursor-progress',
         VARIANTS[variant],
-        SIZES[size],
+        isInline ? 'py-1 text-[15px]' : SIZES[size],
         className,
       )}
       {...props}
     >
-      {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : icon}
       {children}
     </button>
   );

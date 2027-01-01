@@ -1,24 +1,31 @@
-import { Boxes, LockKeyhole, ShieldCheck, Truck } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { Navigate, useLocation, useNavigate } from 'react-router-dom';
-import type { Role } from '../api/types';
 import { useAuth } from '../auth/useAuth';
+import { StockroomScene } from '../components/art/StockroomScene';
 import { Button } from '../components/ui/Button';
 import { ErrorAlert } from '../components/ui/Feedback';
 import { Field, Input } from '../components/ui/Form';
-import { ROLE_LABELS } from '../lib/format';
 
 /** Demo accounts created by the seed script. */
-const DEMO_ACCOUNTS: { role: Role; email: string; password: string }[] = [
-  { role: 'ADMIN', email: 'admin@nexus-erp.dev', password: 'Admin123!' },
-  { role: 'WAREHOUSE_MANAGER', email: 'warehouse@nexus-erp.dev', password: 'Warehouse123!' },
-  { role: 'SALES', email: 'sales@nexus-erp.dev', password: 'Sales123!' },
-];
-
-const HIGHLIGHTS = [
-  { icon: ShieldCheck, text: 'ACID order confirmation with row-level locking' },
-  { icon: Boxes, text: 'Immutable, auditable inventory movements' },
-  { icon: Truck, text: 'Automatic replenishment alerts and PDF invoicing' },
+const DEMO_ACCOUNTS = [
+  {
+    label: 'Sales',
+    can: 'Create and confirm orders, download invoices',
+    email: 'sales@nexus-erp.dev',
+    password: 'Sales123!',
+  },
+  {
+    label: 'Warehouse',
+    can: 'Receive stock and manage the catalog',
+    email: 'warehouse@nexus-erp.dev',
+    password: 'Warehouse123!',
+  },
+  {
+    label: 'Administrator',
+    can: 'Everything, including retiring products',
+    email: 'admin@nexus-erp.dev',
+    password: 'Admin123!',
+  },
 ];
 
 /** Sign-in screen with one-click demo accounts. */
@@ -35,12 +42,11 @@ export function LoginPage() {
 
   const redirectTo = (location.state as { from?: string } | null)?.from ?? '/';
 
-  const handleSubmit = async (event: FormEvent) => {
-    event.preventDefault();
+  const signIn = async (accountEmail: string, accountPassword: string) => {
     setSubmitting(true);
     setError(null);
     try {
-      await login(email, password);
+      await login(accountEmail, accountPassword);
       navigate(redirectTo, { replace: true });
     } catch (err) {
       setError(err);
@@ -49,94 +55,80 @@ export function LoginPage() {
     }
   };
 
+  const handleSubmit = (event: FormEvent) => {
+    event.preventDefault();
+    void signIn(email, password);
+  };
+
   return (
-    <div className="grid min-h-screen lg:grid-cols-2">
-      <div className="relative hidden flex-col justify-between overflow-hidden bg-slate-900 p-12 text-white lg:flex">
-        <div className="absolute -right-32 -top-32 h-96 w-96 rounded-full bg-brand-600/30 blur-3xl" />
-        <div className="relative flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand-600 font-bold">
-            N
-          </div>
-          <span className="text-lg font-semibold">Nexus ERP</span>
-        </div>
-        <div className="relative">
-          <h1 className="text-3xl font-semibold leading-tight">
-            Inventory and order management
-            <br />
-            for electronics distribution.
-          </h1>
-          <ul className="mt-8 space-y-4">
-            {HIGHLIGHTS.map(({ icon: Icon, text }) => (
-              <li key={text} className="flex items-center gap-3 text-slate-300">
-                <Icon className="h-5 w-5 text-brand-500" />
-                {text}
+    <div className="grid min-h-screen lg:grid-cols-[minmax(0,11fr)_minmax(0,10fr)]">
+      <div className="relative h-56 overflow-hidden bg-foam sm:h-72 lg:h-auto">
+        <StockroomScene className="absolute inset-0 h-full w-full" />
+      </div>
+
+      <main className="flex items-center px-5 py-10 sm:px-12 lg:px-16">
+        <div className="w-full max-w-lg">
+          <h1 className="text-8xl leading-[0.8] text-pine sm:text-9xl">Nexus</h1>
+          <p className="mt-5 max-w-md text-xl leading-snug">
+            Stock, orders and invoices for an electronics distributor.
+          </p>
+
+          <h2 className="mt-10 text-3xl leading-none">Try it as</h2>
+          <ul className="mt-3 border-t-[3px] border-ink">
+            {DEMO_ACCOUNTS.map((account) => (
+              <li key={account.email} className="border-b border-line">
+                <button
+                  type="button"
+                  disabled={submitting}
+                  onClick={() => void signIn(account.email, account.password)}
+                  className="grid w-full gap-x-5 py-3.5 text-left hover:bg-foam disabled:cursor-progress sm:grid-cols-[8.5rem_1fr] sm:px-2"
+                >
+                  <span className="text-lg font-bold">{account.label}</span>
+                  <span className="text-muted sm:pt-0.5">{account.can}</span>
+                </button>
               </li>
             ))}
           </ul>
-        </div>
-        <p className="relative text-xs text-slate-500">Portfolio demo · Data is fictional</p>
-      </div>
 
-      <div className="flex items-center justify-center px-6 py-12">
-        <div className="w-full max-w-sm">
-          <div className="mb-8">
-            <div className="mb-4 inline-flex rounded-xl bg-brand-50 p-3">
-              <LockKeyhole className="h-6 w-6 text-brand-600" />
+          <form onSubmit={handleSubmit} className="mt-10">
+            <h2 className="text-3xl leading-none">Or sign in</h2>
+            <div className="mt-4 grid gap-5 sm:grid-cols-2">
+              <Field label="Email" htmlFor="email">
+                <Input
+                  id="email"
+                  type="email"
+                  autoComplete="username"
+                  required
+                  value={email}
+                  onChange={(event) => setEmail(event.target.value)}
+                />
+              </Field>
+              <Field label="Password" htmlFor="password">
+                <Input
+                  id="password"
+                  type="password"
+                  autoComplete="current-password"
+                  required
+                  value={password}
+                  onChange={(event) => setPassword(event.target.value)}
+                />
+              </Field>
             </div>
-            <h2 className="text-2xl font-semibold tracking-tight">Sign in</h2>
-            <p className="mt-1 text-sm text-slate-500">Use your work account or a demo profile.</p>
-          </div>
-
-          <form onSubmit={handleSubmit} className="space-y-4">
-            <Field label="Email" htmlFor="email">
-              <Input
-                id="email"
-                type="email"
-                autoComplete="username"
-                required
-                value={email}
-                onChange={(event) => setEmail(event.target.value)}
-              />
-            </Field>
-            <Field label="Password" htmlFor="password">
-              <Input
-                id="password"
-                type="password"
-                autoComplete="current-password"
-                required
-                value={password}
-                onChange={(event) => setPassword(event.target.value)}
-              />
-            </Field>
-            {error !== null && <ErrorAlert error={error} title="Sign-in failed" />}
-            <Button type="submit" loading={submitting} className="w-full">
+            <Button type="submit" loading={submitting} className="mt-5">
               Sign in
             </Button>
           </form>
 
-          <div className="mt-8">
-            <p className="text-xs font-medium uppercase tracking-wide text-slate-400">
-              Demo accounts
-            </p>
-            <div className="mt-3 grid gap-2">
-              {DEMO_ACCOUNTS.map((account) => (
-                <button
-                  key={account.role}
-                  type="button"
-                  onClick={() => {
-                    setEmail(account.email);
-                    setPassword(account.password);
-                  }}
-                  className="flex items-center justify-between rounded-lg border border-slate-200 px-3 py-2 text-left text-sm hover:border-brand-500 hover:bg-brand-50"
-                >
-                  <span className="font-medium text-slate-700">{ROLE_LABELS[account.role]}</span>
-                  <span className="text-xs text-slate-500">{account.email}</span>
-                </button>
-              ))}
+          {error !== null && (
+            <div className="mt-6">
+              <ErrorAlert error={error} title="Sign-in failed" />
             </div>
-          </div>
+          )}
+          <p className="mt-10 text-[15px] text-muted">
+            All companies and customers are fictional. The public demo resets every day.
+          </p>
         </div>
-      </div>
+      </main>
     </div>
   );
 }

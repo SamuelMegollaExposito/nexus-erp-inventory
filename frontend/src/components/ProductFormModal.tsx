@@ -6,7 +6,7 @@ import { invalidateStockQueries } from '../lib/queryKeys';
 import { Button } from './ui/Button';
 import { ErrorAlert } from './ui/Feedback';
 import { Field, Input, Select, Textarea } from './ui/Form';
-import { Modal } from './ui/Modal';
+import { CancelButton, Modal } from './ui/Modal';
 
 interface FormState {
   sku: string;
@@ -86,21 +86,19 @@ export function ProductFormModal({
       title={isEdit ? 'Edit product' : 'New product'}
       description={
         isEdit
-          ? 'Stock levels are changed through inventory movements, not here.'
-          : 'The opening stock is recorded as a goods receipt in the audit trail.'
+          ? 'To change the stock, register a movement instead.'
+          : 'The opening stock is recorded as its first goods receipt.'
       }
       footer={
         <>
-          <Button variant="secondary" onClick={onClose}>
-            Cancel
-          </Button>
+          <CancelButton onClick={onClose} />
           <Button type="submit" form="product-form" loading={mutation.isPending}>
             {isEdit ? 'Save changes' : 'Create product'}
           </Button>
         </>
       }
     >
-      <form id="product-form" onSubmit={handleSubmit} className="grid gap-4 sm:grid-cols-2">
+      <form id="product-form" onSubmit={handleSubmit} className="grid gap-6 sm:grid-cols-2">
         <Field label="SKU" htmlFor="sku" hint="Letters, digits and dashes">
           <Input
             id="sku"
@@ -155,7 +153,7 @@ export function ProductFormModal({
             onChange={(e) => update('unitPrice')(e.target.value)}
           />
         </Field>
-        <Field label="Minimum stock threshold" htmlFor="threshold" hint="Alert when stock ≤ this">
+        <Field label="Reorder at" htmlFor="threshold" hint="Units left that trigger a reorder">
           <Input
             id="threshold"
             type="number"

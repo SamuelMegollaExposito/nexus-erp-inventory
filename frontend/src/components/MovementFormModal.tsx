@@ -2,21 +2,20 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
 import { catalogApi, inventoryApi, type MovementPayload } from '../api/endpoints';
 import type { Product } from '../api/types';
-import { formatSigned } from '../lib/format';
 import { invalidateStockQueries } from '../lib/queryKeys';
 import { Button } from './ui/Button';
 import { ErrorAlert } from './ui/Feedback';
 import { Field, Input, Select, Textarea } from './ui/Form';
-import { Modal } from './ui/Modal';
+import { CancelButton, Modal } from './ui/Modal';
 
 type ManualType = 'IN' | 'OUT' | 'ADJUSTMENT';
 
 const TYPE_OPTIONS: { value: ManualType; label: string; hint: string }[] = [
-  { value: 'IN', label: 'Goods receipt (IN)', hint: 'Units received from a supplier' },
-  { value: 'OUT', label: 'Stock out (OUT)', hint: 'Damaged, lost or transferred units' },
+  { value: 'IN', label: 'Goods receipt', hint: 'Units received from a supplier' },
+  { value: 'OUT', label: 'Stock out', hint: 'Damaged, lost or transferred units' },
   {
     value: 'ADJUSTMENT',
-    label: 'Cycle count adjustment',
+    label: 'Stock count',
     hint: 'Set stock to the counted quantity',
   },
 ];
@@ -81,20 +80,18 @@ export function MovementFormModal({
     <Modal
       open={open}
       onClose={onClose}
-      title="Register inventory movement"
-      description="Every movement is stored in an immutable audit trail with your name."
+      title="Register movement"
+      description="It is recorded under your name and cannot be edited later."
       footer={
         <>
-          <Button variant="secondary" onClick={onClose}>
-            Cancel
-          </Button>
+          <CancelButton onClick={onClose} />
           <Button type="submit" form="movement-form" loading={mutation.isPending}>
             Register movement
           </Button>
         </>
       }
     >
-      <form id="movement-form" onSubmit={handleSubmit} className="space-y-4">
+      <form id="movement-form" onSubmit={handleSubmit} className="space-y-6">
         <Field
           label="Movement type"
           htmlFor="type"
@@ -121,7 +118,7 @@ export function MovementFormModal({
             </option>
             {products.map((candidate) => (
               <option key={candidate.id} value={candidate.id}>
-                {candidate.sku} — {candidate.name} (stock {candidate.currentStock})
+                {candidate.name} ({candidate.currentStock} in stock)
               </option>
             ))}
           </Select>
@@ -131,7 +128,7 @@ export function MovementFormModal({
           htmlFor="quantity"
           hint={
             preview !== null && selected
-              ? `Stock ${selected.currentStock} → ${preview} (${formatSigned(preview - selected.currentStock)})`
+              ? `Stock goes from ${selected.currentStock} to ${preview}`
               : undefined
           }
         >
@@ -148,7 +145,7 @@ export function MovementFormModal({
         <Field
           label="Reason"
           htmlFor="reason"
-          hint="Required for auditing (e.g. PO number, RMA, count sheet)"
+          hint="For example a purchase order, return or count sheet number"
         >
           <Textarea
             id="reason"

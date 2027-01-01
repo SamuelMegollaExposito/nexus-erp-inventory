@@ -1,7 +1,7 @@
-import { X } from 'lucide-react';
-import { useEffect, type ReactNode } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
+import { Button } from './Button';
 
-/** Accessible modal dialog closed with Escape or the backdrop. */
+/** Accessible side sheet closed with Escape, the backdrop or its close button. */
 export function Modal({
   open,
   title,
@@ -17,6 +17,8 @@ export function Modal({
   children: ReactNode;
   footer?: ReactNode;
 }) {
+  const panel = useRef<HTMLDivElement>(null);
+
   useEffect(() => {
     if (!open) return undefined;
     const onKey = (event: KeyboardEvent) => event.key === 'Escape' && onClose();
@@ -24,40 +26,60 @@ export function Modal({
     return () => document.removeEventListener('keydown', onKey);
   }, [open, onClose]);
 
+  // Move focus into the sheet on opening and hand it back on closing.
+  useEffect(() => {
+    if (!open) return undefined;
+    const previous = document.activeElement;
+    panel.current?.focus();
+    return () => {
+      if (previous instanceof HTMLElement) previous.focus();
+    };
+  }, [open]);
+
   if (!open) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center p-4 sm:items-center">
-      <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-sm" onClick={onClose} />
+    <div className="fixed inset-0 z-50 flex justify-end">
+      <div className="absolute inset-0 bg-pine-dark/70" onClick={onClose} />
       <div
+        ref={panel}
+        tabIndex={-1}
         role="dialog"
         aria-modal="true"
         aria-labelledby="modal-title"
-        className="relative w-full max-w-lg overflow-hidden rounded-xl bg-white shadow-xl"
+        className="relative flex h-full w-full max-w-xl flex-col bg-white outline-none"
       >
-        <div className="flex items-start justify-between border-b border-slate-100 px-6 py-4">
-          <div>
-            <h2 id="modal-title" className="text-base font-semibold text-slate-900">
-              {title}
-            </h2>
-            {description && <p className="mt-1 text-sm text-slate-500">{description}</p>}
+        <div className="bg-foam px-6 pb-6 pt-5 sm:px-8">
+          <div className="flex justify-end">
+            <button
+              type="button"
+              onClick={onClose}
+              className="font-semibold underline decoration-2 underline-offset-4 hover:no-underline"
+            >
+              Close
+            </button>
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="rounded-md p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
-            aria-label="Close dialog"
-          >
-            <X className="h-5 w-5" />
-          </button>
+          <h2 id="modal-title" className="text-5xl leading-[0.95]">
+            {title}
+          </h2>
+          {description && <p className="mt-2">{description}</p>}
         </div>
-        <div className="max-h-[70vh] overflow-y-auto px-6 py-5">{children}</div>
+        <div className="flex-1 overflow-y-auto px-6 py-7 sm:px-8">{children}</div>
         {footer && (
-          <div className="flex justify-end gap-3 border-t border-slate-100 bg-slate-50 px-6 py-3">
+          <div className="flex items-center justify-between gap-4 border-t-[3px] border-ink px-6 py-4 sm:px-8">
             {footer}
           </div>
         )}
       </div>
     </div>
+  );
+}
+
+/** Dismiss action for a sheet's footer. */
+export function CancelButton({ onClick }: { onClick: () => void }) {
+  return (
+    <Button variant="text" onClick={onClick}>
+      Cancel
+    </Button>
   );
 }
