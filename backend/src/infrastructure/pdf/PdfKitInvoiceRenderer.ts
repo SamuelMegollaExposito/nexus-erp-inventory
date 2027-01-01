@@ -3,12 +3,12 @@ import type { CompanyProfile, InvoiceRenderer } from '../../application/ports/in
 import type { Order } from '../../domain/entities';
 
 const COLORS = {
-  accent: '#4338ca',
-  text: '#111827',
-  muted: '#6b7280',
-  border: '#e5e7eb',
-  headerFill: '#eef2ff',
-  zebra: '#f9fafb',
+  accent: '#12423a',
+  text: '#16211e',
+  muted: '#56635f',
+  border: '#cbd4d0',
+  headerFill: '#fbe4e8',
+  zebra: '#eef2f0',
 } as const;
 
 const PAGE_MARGIN = 50;
