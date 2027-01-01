@@ -6,6 +6,21 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Stock rack on the overview: every product drawn as cartons relative to its reorder point.
+- Original category illustrations, used in the catalog, the alerts and the sign-in screen.
+
+### Changed
+
+- New visual identity: solder-mask green and antistatic pink, Sofia Sans type (self-hosted),
+  tabbed navigation, ledger-style tables and a new logo. PDF invoices use the same colors.
+- Demo accounts sign in with one click.
+
+### Removed
+
+- `lucide-react` dependency; the interface uses text labels and its own drawings.
+
 ## [1.1.0] - 2026-12-25
 
 ### Added
