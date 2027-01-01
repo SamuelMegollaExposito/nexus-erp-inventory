@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.2.0] - 2027-01-01
+
 ### Added
 
 - Stock rack on the overview: every product drawn as cartons relative to its reorder point.
@@ -74,7 +76,8 @@ All notable changes to this project are documented here. The format follows
 - Deterministic demo seed.
 - JWT authentication with role-based access control.
 
-[Unreleased]: ../../compare/v1.1.0...HEAD
+[Unreleased]: ../../compare/v1.2.0...HEAD
+[1.2.0]: ../../compare/v1.1.0...v1.2.0
 [1.1.0]: ../../compare/v1.0.0...v1.1.0
 [1.0.0]: ../../compare/v0.3.0...v1.0.0
 [0.3.0]: ../../compare/v0.2.0...v0.3.0
